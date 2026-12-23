@@ -123,7 +123,7 @@ func receiverProxy(w http.ResponseWriter, r *http.Request) {
 	proxy.ServeHTTP(w, r)
 }
 
-// serve PWA: try public/<path>, then <root>/<path>; "/" → index.html
+// serve PWA: "/" → index.html, everything else only from public/ (with or without that prefix)
 func static(w http.ResponseWriter, r *http.Request) {
 	clean := filepath.Clean(strings.TrimPrefix(r.URL.Path, "/"))
 	if clean == "." || clean == "" {
@@ -135,7 +135,16 @@ func static(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	for _, c := range []string{filepath.Join(baseDir, "public", clean), filepath.Join(baseDir, clean)} {
+	// The folder also holds source, config and .git: only index.html and public/ belong to the UI.
+	if strings.Contains("/"+clean, "/.") {
+		http.NotFound(w, r)
+		return
+	}
+	files := []string{filepath.Join(baseDir, "public", strings.TrimPrefix(clean, "public/"))}
+	if clean == "index.html" {
+		files = []string{filepath.Join(baseDir, "index.html")}
+	}
+	for _, c := range files {
 		if st, err := os.Stat(c); err == nil && !st.IsDir() {
 			if strings.HasSuffix(c, ".html") || strings.HasSuffix(c, "manifest.json") || strings.HasSuffix(c, "sw.js") {
 				w.Header().Set("Cache-Control", "no-cache")

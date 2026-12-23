@@ -396,3 +396,39 @@ func TestReceiverProxy_NoIPSet(t *testing.T) {
 		t.Error("expected error field in 500 response body")
 	}
 }
+
+// Only the UI is served, never the program folder (.git, Dockerfile, config were readable).
+func TestStatic_ServesOnlyTheUI(t *testing.T) {
+	dir := t.TempDir()
+	old := baseDir
+	baseDir = dir
+	t.Cleanup(func() { baseDir = old })
+	for _, f := range []string{"index.html", "public/icon-192.png", "public/service-worker.js", ".git/config", "Dockerfile", "main.go", "receiver-config.json", "public/.hidden"} {
+		p := filepath.Join(dir, f)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, want := range map[string]int{
+		"/": 200, "/icon-192.png": 200, "/public/icon-192.png": 200, "/public/service-worker.js": 200,
+		"/.git/config": 404, "/Dockerfile": 404, "/main.go": 404, "/receiver-config.json": 404,
+		"/public/../main.go": 404, "/public/../.git/config": 404, "/public/.hidden": 404,
+	} {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", "/", nil)
+		req.URL.Path = path
+		static(rec, req)
+		if rec.Code != want {
+			t.Errorf("%s: got %d, want %d", path, rec.Code, want)
+		}
+	}
+	// http.ServeFile redirects /index.html to "./"
+	rec := httptest.NewRecorder()
+	static(rec, httptest.NewRequest("GET", "/index.html", nil))
+	if rec.Code != 301 && rec.Code != 200 {
+		t.Errorf("/index.html: got %d", rec.Code)
+	}
+}
