@@ -14,7 +14,7 @@ Yamaha RX-V577 Controller - A professional web-based control interface for Yamah
 - Express.js server on port 5001
 - CORS proxy to bypass browser restrictions when communicating with receiver
 - Persistent IP configuration storage in `receiver-config.json`
-- Static file serving for the frontend
+- Static file serving for the frontend: only `index.html` and `public/`, never the program folder (`TestStatic_ServesOnlyTheUI`)
 - Health check endpoint at `/api/health`
 
 **Frontend (index.html)**

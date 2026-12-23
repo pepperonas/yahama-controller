@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Serve only `index.html` and `public/` (2026-12-23). Before, `.git`, `Dockerfile`, source code and `receiver-config.json` were readable by anyone on the network.
+
 ### Added
 - English documentation and internationalization support
 - Multiple badges for project status and technology stack

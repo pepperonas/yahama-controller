@@ -104,7 +104,7 @@ If you find this project useful, consider supporting its development:
 
 The backend is a tiny, self-contained **Go binary** (`yamaha-controller`, ARM64, ~6.3 MB). It does three things:
 
-1. **Serves the PWA** — `index.html` plus the static assets in `public/` (icons, manifest, service worker).
+1. **Serves the PWA** — `index.html` plus the static assets in `public/` (icons, manifest, service worker). Nothing else in the folder is reachable: source, config, `.git` and dotfiles return 404.
 2. **Exposes two small control endpoints** — `GET /api/health` and `POST /api/set-receiver-ip`.
 3. **Reverse-proxies `/api/receiver/*`** to the configured Yamaha receiver's HTTP API, so the
    browser talks to the receiver through the app (no CORS issues, runtime-configurable target IP).
@@ -439,7 +439,7 @@ go test ./... -v
 | **`GET /api/health`** | `main_test.go` | Returns 200 + `application/json` · body contains `status:"OK"`, `receiverIP`, and `timestamp` |
 | **`POST /api/set-receiver-ip`** | `main_test.go` | Valid IP → 200 + `{success:true}` + in-memory state updated · bad format / empty / hostname → 400 · malformed JSON → 400 |
 | **CORS middleware** | `main_test.go` | `Access-Control-Allow-Origin: *` present · `OPTIONS` preflight returns 204 |
-| **Static file serving** | `main_test.go` | Path-traversal (`/../etc/passwd`) blocked · `/` returns `index.html` · missing path returns 404 |
+| **Static file serving** | `main_test.go` | Path-traversal (`/../etc/passwd`) blocked · `/` returns `index.html` · missing path returns 404 · program folder (`.git`, `Dockerfile`, source, config) returns 404 |
 | **Receiver proxy** | `main_test.go` | No IP configured → 500 with `error` field |
 | **Volume conversion** | `yamaha_test.go` | `DBtoRaw` / `RawToDB` common values, rounding, clamping, and full round-trip at 7 dB points |
 | **Percentage ↔ dB** | `yamaha_test.go` | `DBtoPct` / `PctToDB` endpoints, midpoint, clamping, and round-trip at 5 percentage points |
